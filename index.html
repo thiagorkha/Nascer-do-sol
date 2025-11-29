@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nascer e Pôr do Sol PWA</title>
+    <!-- Carregamento do Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração da fonte Inter e do tema Tailwind -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        :root { font-family: 'Inter', sans-serif; }
+    </style>
+    <!-- Configuração do Manifesto PWA (necessário para a instalação) -->
+    <link rel="manifest" id="manifest-placeholder" href="data:application/json;base64,eyJpY29ucyI6W3sic2l6ZXMiOiI1MTJ4NTEyIiwidHlwZSI6ImltYWdlL3BuZyIsInNyYyI6Imh0dHBzOi8vcGxhY2Vob2xkLmNvLzUxMng1MTIvc3Q0ZTA5L2ZmZmZmZj90ZXh0PVNTIn1dLGRpc3BsYXkiOiJzdGFuZGFsb25lIiwibmFtZSI6Ik5hc2NlciBlIFBvciBkbyBTb2wiLCJzaG9ydF9uYW1lIjoiU3VuU2V0Iiwic3RhcnRfdXJsIjoiLz91dG09cHdhIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxNTE2MjkiLCJ0aGVtZV9jb2xvciI6IiMyY2Y3YjgifQ==">
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 flex flex-col items-center">
+
+    <div class="w-full max-w-lg">
+        <header class="text-center mb-8 pt-4">
+            <h1 class="text-4xl font-extrabold text-yellow-400 mb-2">Solstício</h1>
+            <p class="text-gray-400">Horários Exatos do Sol em Qualquer Lugar</p>
+        </header>
+
+        <!-- Formulário de Entrada -->
+        <div id="input-card" class="bg-gray-800 p-6 rounded-xl shadow-2xl space-y-4 mb-8">
+            <!-- Campo de Data -->
+            <div class="flex-1">
+                <label for="date-input" class="block text-sm font-medium text-gray-300 mb-1">Selecione a Data</label>
+                <input type="date" id="date-input" class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 text-lg" required>
+            </div>
+
+            <div class="space-y-4 sm:space-y-0 sm:flex sm:gap-4">
+                <!-- Cidade -->
+                <div class="flex-1">
+                    <label for="city-input" class="block text-sm font-medium text-gray-300 mb-1">Cidade</label>
+                    <input type="text" id="city-input" placeholder="Peruíbe" class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 text-lg" required>
+                </div>
+                <!-- Estado/UF -->
+                <div class="flex-1">
+                    <label for="state-input" class="block text-sm font-medium text-gray-300 mb-1">Estado (Ex: SP)</label>
+                    <input type="text" id="state-input" placeholder="SP" class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 text-lg" required>
+                </div>
+            </div>
+
+            <!-- Botão de Localização Atual (Ainda útil para obter coordenadas via GPS) -->
+            <button id="use-location-btn" class="w-full py-3 px-4 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg shadow-md transition duration-200">
+                Usar Localização Atual (GPS)
+            </button>
+
+            <!-- Botão de Busca -->
+            <button id="fetch-btn" class="w-full py-4 px-4 bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-extrabold text-xl rounded-lg shadow-lg transition duration-200">
+                <span id="btn-text">Ver Horários</span>
+                <div id="loader" class="hidden spinner"></div>
+            </button>
+        </div>
+
+        <!-- Área de Resultados -->
+        <div id="results-card" class="bg-gray-800 p-6 rounded-xl shadow-2xl border-2 border-yellow-500 hidden">
+            <h2 class="text-2xl font-bold text-center mb-6 text-yellow-400">Resultados</h2>
+
+            <div class="grid grid-cols-2 gap-4 text-center">
+                <!-- Nascer do Sol -->
+                <div class="bg-gray-700 p-4 rounded-lg flex flex-col items-center shadow-inner">
+                    <svg class="w-8 h-8 text-yellow-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <p class="text-sm text-gray-400 font-medium">Nascer do Sol</p>
+                    <p id="sunrise-time" class="text-3xl font-extrabold text-yellow-300 mt-1">--:--</p>
+                </div>
+
+                <!-- Pôr do Sol -->
+                <div class="bg-gray-700 p-4 rounded-lg flex flex-col items-center shadow-inner">
+                    <svg class="w-8 h-8 text-orange-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h1m16 0h1M5.636 5.636l.707.707M17.757 17.757l.707.707M5.636 18.364l.707-.707M17.757 6.243l.707-.707M12 20a8 8 0 100-16 8 8 0 000 16zM12 6v6l4 2"></path></svg>
+                    <p class="text-sm text-gray-400 font-medium">Pôr do Sol</p>
+                    <p id="sunset-time" class="text-3xl font-extrabold text-orange-300 mt-1">--:--</p>
+                </div>
+            </div>
+            
+            <p id="location-info" class="text-center text-xs text-gray-500 mt-4">Coordenadas usadas: <span id="used-lat">--</span>, <span id="used-lng">--</span></p>
+            <p class="text-center text-xs text-gray-500 mt-1">Os horários são ajustados para o seu fuso horário local.</p>
+        </div>
+
+        <!-- Mensagem de Erro/Status -->
+        <div id="message-box" class="mt-4 p-4 text-center rounded-lg text-sm hidden"></div>
+
+        <!-- Banner de Instalação PWA (Apenas aparece quando o navegador permitir) -->
+        <div id="install-banner" class="fixed bottom-0 left-0 w-full bg-blue-700 text-white p-4 text-center hidden transition-transform duration-300 transform translate-y-full">
+            <p class="font-medium mb-2">Instale o Solstício para acesso rápido!</p>
+            <button id="install-button" class="py-2 px-4 bg-blue-500 rounded-lg hover:bg-blue-600 transition duration-200">
+                Instalar App
+            </button>
+            <button id="close-banner" class="absolute top-1 right-1 text-xl p-1 opacity-75 hover:opacity-100">&times;</button>
+        </div>
+    </div>
+
+    <!-- Estilização do Loader e Erro -->
+    <style>
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #fce303;
+            border-radius: 50%;
+            width: 1.5rem;
+            height: 1.5rem;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+
+    <script type="module">
+        // Importações e Configurações de Firebase (boilerplate obrigatório, mesmo que não seja usado para este cálculo)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variáveis globais fornecidas pelo ambiente
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth;
+        let deferredPrompt; // Variável para armazenar o evento beforeinstallprompt
+
+        // Inicializa o Firebase e a Autenticação (Necessário devido ao ambiente)
+        const initFirebaseAndAuth = async () => {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Configura o log do Firestore para debug
+                setLogLevel('error'); 
+
+                // Autenticação
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+            } catch (error) {
+                // console.error("Erro ao inicializar Firebase/Auth:", error);
+            }
+        };
+
+        // --- Funções Auxiliares de UI e PWA ---
+
+        /**
+         * Exibe uma mensagem de status/erro na caixa de mensagens.
+         * @param {string} message - A mensagem a ser exibida.
+         * @param {string} type - O tipo de mensagem ('success', 'error', 'info').
+         */
+        const showMessage = (message, type) => {
+            const box = document.getElementById('message-box');
+            box.textContent = message;
+            box.classList.remove('hidden', 'bg-red-900', 'bg-green-900', 'bg-blue-900', 'text-red-300', 'text-green-300', 'text-blue-300');
+            box.classList.add('p-4');
+
+            switch (type) {
+                case 'error':
+                    box.classList.add('bg-red-900', 'text-red-300');
+                    break;
+                case 'success':
+                    box.classList.add('bg-green-900', 'text-green-300');
+                    break;
+                case 'info':
+                default:
+                    box.classList.add('bg-blue-900', 'text-blue-300');
+                    break;
+            }
+            setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('p-4');
+            }, 5000);
+        };
+
+        /**
+         * Alterna o estado de carregamento do botão.
+         * @param {boolean} isLoading
+         */
+        const toggleLoading = (isLoading) => {
+            const btnText = document.getElementById('btn-text');
+            const loader = document.getElementById('loader');
+            const fetchBtn = document.getElementById('fetch-btn');
+
+            if (isLoading) {
+                btnText.classList.add('hidden');
+                loader.classList.remove('hidden');
+                fetchBtn.disabled = true;
+                fetchBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            } else {
+                btnText.classList.remove('hidden');
+                loader.classList.add('hidden');
+                fetchBtn.disabled = false;
+                fetchBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        };
+
+        /**
+         * Configura o Service Worker para tornar o app um PWA.
+         */
+        const registerServiceWorker = () => {
+            // Service Worker em formato de string (para cache simples)
+            const swCode = `
+                const CACHE_NAME = 'sunrise-v1';
+                const urlsToCache = [
+                    './',
+                    'https://cdn.tailwindcss.com',
+                    'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap'
+                ];
+
+                self.addEventListener('install', (event) => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then((cache) => {
+                                return cache.addAll(urlsToCache);
+                            })
+                    );
+                });
+
+                self.addEventListener('fetch', (event) => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then((response) => {
+                                return response || fetch(event.request);
+                            })
+                            .catch(() => {
+                                // Se falhar, retorna uma resposta vazia ou personalizada
+                            })
+                    );
+                });
+            `;
+
+            if ('serviceWorker' in navigator) {
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+
+                navigator.serviceWorker.register(swUrl)
+                    .then(registration => {
+                        // console.log('Service Worker registrado:', registration.scope);
+                    })
+                    .catch(error => {
+                        // console.error('Falha no registro do Service Worker:', error);
+                    });
+            }
+        };
+
+
+        // --- Lógica Principal do Aplicativo ---
+
+        /**
+         * Converte um horário GMT no formato 'HH:MM:SS AM/PM' para o horário local do usuário.
+         * @param {string} timeStr - O horário em GMT da API (em formato ISO: YYYY-MM-DDTHH:MM:SS+00:00).
+         * @returns {string} O horário no formato HH:MM (ajustado para o fuso horário local).
+         */
+        const convertGmtToLocalTime = (timeStr) => {
+            try {
+                // Cria um objeto Date diretamente a partir da string ISO (UTC)
+                const date = new Date(timeStr);
+                if (isNaN(date.getTime())) {
+                    return 'Erro de Formato';
+                }
+
+                // toLocaleTimeString converte automaticamente para o fuso horário local do navegador
+                return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            } catch (e) {
+                console.error("Erro na conversão de horário:", e);
+                return 'N/A';
+            }
+        };
+
+        /**
+         * Busca os horários do nascer e pôr do sol na API externa (sunrise-sunset.org).
+         * @param {number} lat - Latitude.
+         * @param {number} lng - Longitude.
+         * @param {string} date - Data no formato YYYY-MM-DD.
+         */
+        const fetchSunTimes = async (lat, lng, date) => {
+            document.getElementById('results-card').classList.add('hidden');
+            document.getElementById('used-lat').textContent = lat.toFixed(4);
+            document.getElementById('used-lng').textContent = lng.toFixed(4);
+
+            // formatted=0 retorna o horário em UTC/ISO, o que facilita a conversão para o fuso horário local
+            const api_url = `https://api.sunrise-sunset.org/json?lat=${lat}&lng=${lng}&date=${date}&formatted=0`; 
+
+            try {
+                const response = await fetch(api_url);
+                const data = await response.json();
+
+                if (data.status !== "OK") {
+                    showMessage(`Erro ao buscar horários do sol. Status da API: ${data.status}`, 'error');
+                    return;
+                }
+
+                const localSunrise = convertGmtToLocalTime(data.results.sunrise);
+                const localSunset = convertGmtToLocalTime(data.results.sunset);
+
+                document.getElementById('sunrise-time').textContent = localSunrise;
+                document.getElementById('sunset-time').textContent = localSunset;
+                document.getElementById('results-card').classList.remove('hidden');
+                showMessage('Horários obtidos com sucesso!', 'success');
+
+            } catch (error) {
+                showMessage('Falha ao buscar dados do Sol. Verifique a conexão.', 'error');
+                console.error("Erro ao buscar horários do sol:", error);
+            } finally {
+                toggleLoading(false);
+            }
+        };
+
+        /**
+         * Converte o nome da cidade/estado em Latitude e Longitude usando Nominatim.
+         * @param {string} city - Nome da cidade.
+         * @param {string} state - Sigla do estado.
+         */
+        const geocodeLocation = async (city, state) => {
+            const query = `${city}, ${state}, Brasil`;
+            // API pública do Nominatim. User-Agent é recomendado para não ser bloqueado.
+            const geocode_url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+
+            try {
+                // Adicionando um pequeno delay para respeitar os limites de requisição do Nominatim
+                await new Promise(resolve => setTimeout(resolve, 500)); 
+                
+                const response = await fetch(geocode_url, {
+                    headers: {
+                        'User-Agent': 'SunriseSunsetPWA/1.0 (seu.email@exemplo.com)' // Recomendado pela Nominatim
+                    }
+                });
+                const data = await response.json();
+
+                if (data.length === 0) {
+                    showMessage(`Não foi possível encontrar as coordenadas para "${query}". Tente ser mais específico.`, 'error');
+                    return null;
+                }
+
+                // Retorna a primeira ocorrência
+                return {
+                    lat: parseFloat(data[0].lat),
+                    lng: parseFloat(data[0].lon)
+                };
+
+            } catch (error) {
+                showMessage('Erro na Geocodificação. Verifique a conexão ou o formato da localização.', 'error');
+                console.error("Erro ao geocodificar:", error);
+                return null;
+            }
+        };
+
+
+        /**
+         * Obtém a localização geográfica atual do usuário e busca os horários.
+         */
+        const useCurrentLocation = () => {
+            document.getElementById('results-card').classList.add('hidden');
+            const originalText = document.getElementById('use-location-btn').textContent;
+            document.getElementById('use-location-btn').textContent = 'Aguardando Permissão...';
+            document.getElementById('use-location-btn').disabled = true;
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const date = document.getElementById('date-input').value;
+
+                    // Exibir e usar as coordenadas obtidas via GPS
+                    fetchSunTimes(lat, lng, date);
+
+                    document.getElementById('use-location-btn').textContent = 'Localização Obtida!';
+                    document.getElementById('use-location-btn').classList.remove('bg-purple-600');
+                    document.getElementById('use-location-btn').classList.add('bg-green-600');
+                    document.getElementById('use-location-btn').disabled = false;
+
+                    setTimeout(() => {
+                        document.getElementById('use-location-btn').textContent = originalText;
+                        document.getElementById('use-location-btn').classList.add('bg-purple-600');
+                        document.getElementById('use-location-btn').classList.remove('bg-green-600');
+                    }, 3000);
+
+                }, (error) => {
+                    console.error("Erro de Geolocation:", error);
+                    showMessage('Não foi possível obter a localização via GPS. Verifique as permissões.', 'error');
+                    document.getElementById('use-location-btn').textContent = originalText;
+                    document.getElementById('use-location-btn').disabled = false;
+                });
+            } else {
+                showMessage('Seu navegador não suporta Geolocation (GPS).', 'error');
+                document.getElementById('use-location-btn').textContent = originalText;
+                document.getElementById('use-location-btn').disabled = false;
+            }
+        };
+
+
+        /**
+         * Lida com o clique no botão principal de busca.
+         */
+        const handleFetchClick = async () => {
+            const city = document.getElementById('city-input').value.trim();
+            const state = document.getElementById('state-input').value.trim();
+            const date = document.getElementById('date-input').value;
+
+            if (!city || !state || !date) {
+                showMessage('Por favor, preencha a data, cidade e estado.', 'error');
+                return;
+            }
+
+            toggleLoading(true);
+
+            // 1. Geocodificação (Cidade/Estado -> Lat/Lng)
+            const coords = await geocodeLocation(city, state);
+            
+            if (coords) {
+                // 2. Busca dos horários do Sol com as coordenadas obtidas
+                fetchSunTimes(coords.lat, coords.lng, date);
+            } else {
+                toggleLoading(false);
+            }
+        };
+
+        /**
+         * Lida com o evento beforeinstallprompt para exibir o banner de instalação PWA.
+         */
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Previne que o mini-infobar padrão apareça
+            e.preventDefault();
+            // Armazena o evento para que possa ser acionado mais tarde
+            deferredPrompt = e;
+
+            const installBanner = document.getElementById('install-banner');
+            installBanner.classList.remove('hidden', 'translate-y-full');
+            installBanner.classList.add('translate-y-0');
+
+            document.getElementById('install-button').addEventListener('click', () => {
+                // Esconde o banner de instalação
+                installBanner.classList.add('translate-y-full');
+                // Mostra o prompt de instalação
+                deferredPrompt.prompt();
+                // Espera pela resposta do usuário ao prompt
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    deferredPrompt = null;
+                });
+            });
+
+            document.getElementById('close-banner').addEventListener('click', () => {
+                installBanner.classList.add('translate-y-full');
+            });
+        });
+
+        // --- Configuração Inicial ---
+
+        window.onload = () => {
+            // 1. Inicializar Firebase e Auth (requisito do ambiente)
+            initFirebaseAndAuth();
+
+            // 2. Registrar o Service Worker (torna o app um PWA)
+            registerServiceWorker();
+
+            // 3. Define a data atual como padrão
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date-input').value = today;
+
+            // 4. Configura os Listeners de Eventos
+            document.getElementById('fetch-btn').addEventListener('click', handleFetchClick);
+            document.getElementById('use-location-btn').addEventListener('click', useCurrentLocation);
+        };
+
+    </script>
+</body>
+</html>
+
